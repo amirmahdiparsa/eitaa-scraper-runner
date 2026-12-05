@@ -2,37 +2,35 @@ name: Eitaa Scraper Runner
 
 on:
   schedule:
-    # هر ۱۰ دقیقه یک‌بار اجرا شود
     - cron: '*/10 * * * *'
-  workflow_dispatch: # امکان اجرای دستی برای تست
+  workflow_dispatch:
 
 jobs:
   scrape-and-upload:
     runs-on: ubuntu-latest
     steps:
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: '1.21'
-
-      - name: Clone and Build Eitaa Extractor
+      - name: Download pre-built Eitaa Extractor
         run: |
-          git clone https://github.com/BaseMax/eitaa-extractor.git
-          cd eitaa-extractor
-          go build -o eitaa-scraper main.go
+          # دانلود آخرین نسخه از Releases
+          curl -L -o eitaa-scraper https://github.com/BaseMax/eitaa-extractor/releases/latest/download/eitaa-extractor-linux-amd64
+          chmod +x eitaa-scraper
+          ls -la
+
+      - name: Run Scraper
+        run: |
           # اجرای ابزار برای کانال شما
           ./eitaa-scraper --username=West_Asia_region --output=posts.json
           ls -la
           head -c 500 posts.json
 
-      - name: Upload JSON to your Host via FTP
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./eitaa-extractor/
-          server-dir: /public_html/bot/eitaa/data/
-          # فقط فایل posts.json را آپلود کن
-          include: |
-            posts.json
+      - name: Upload JSON via cPanel API
+        env:
+          CPANEL_HOST: ${{ secrets.CPANEL_HOST }}
+          CPANEL_USER: ${{ secrets.CPANEL_USER }}
+          CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
+        run: |
+          curl -X POST \
+            -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_TOKEN}" \
+            -F "dir=/public_html/bot/eitaa/data/" \
+            -F "file=@posts.json" \
+            "https://${CPANEL_HOST}:2083/execute/Fileman/upload_files"
