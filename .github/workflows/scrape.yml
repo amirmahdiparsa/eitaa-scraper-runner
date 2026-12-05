@@ -14,12 +14,12 @@ jobs:
         with:
           go-version: '1.21'
 
-      - name: Clone and Build Eitaa Extractor
+      - name: Clone and Run Eitaa Extractor
         run: |
           git clone https://github.com/BaseMax/eitaa-extractor.git
           cd eitaa-extractor
-          go build -o eitaa-scraper main.go
-          ./eitaa-scraper --username=West_Asia_region --output=posts.json
+          # اجرای مستقیم فایل main.go بدون بیلد جداگانه
+          go run main.go --username=West_Asia_region --output=posts.json
           ls -la
           head -c 500 posts.json
 
@@ -29,7 +29,6 @@ jobs:
           CPANEL_USER: ${{ secrets.CPANEL_USER }}
           CPANEL_TOKEN: ${{ secrets.CPANEL_TOKEN }}
         run: |
-          # آپلود فایل با استفاده از API سی‌پنل
           curl -X POST \
             -H "Authorization: cpanel ${CPANEL_USER}:${CPANEL_TOKEN}" \
             -F "dir=/public_html/bot/eitaa/data/" \
